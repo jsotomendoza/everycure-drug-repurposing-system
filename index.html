@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DrugBridge — Drug Repurposing Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:       #0f1a14;
+    --ink-soft:  #3a4d40;
+    --ink-muted: #6b7e71;
+    --paper:     #f5f2eb;
+    --paper-2:   #edeae0;
+    --paper-3:   #e3dfd3;
+    --green:     #1a6b3c;
+    --green-mid: #2d8f55;
+    --green-lt:  #c8e8d5;
+    --amber:     #b85c00;
+    --amber-lt:  #fde8cc;
+    --teal:      #0d6670;
+    --teal-lt:   #cceaed;
+    --rule:      #ccc8bc;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    line-height: 1.7;
+    font-size: 17px;
+  }
+
+  /* ── NAV ── */
+  nav {
+    border-bottom: 1px solid var(--rule);
+    padding: 0 6vw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    background: var(--paper);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    color: var(--green);
+    text-transform: uppercase;
+  }
+  .nav-links { display: flex; gap: 28px; }
+  .nav-links a {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-decoration: none;
+    letter-spacing: .03em;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--green); }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 90px 6vw 70px;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+  }
+  .hero-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .14em;
+    color: var(--green);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hero-tag::before {
+    content: '';
+    display: inline-block;
+    width: 20px; height: 1px;
+    background: var(--green);
+  }
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.4rem, 4.5vw, 3.6rem);
+    line-height: 1.1;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--green);
+  }
+  .hero-body {
+    font-size: 17px;
+    color: var(--ink-soft);
+    line-height: 1.75;
+    max-width: 480px;
+  }
+  .hero-stat-box {
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    padding: 36px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .stat {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.6rem;
+    line-height: 1;
+    color: var(--green);
+    min-width: 70px;
+  }
+  .stat-label {
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    padding-top: 6px;
+  }
+  .stat-label strong { color: var(--ink); font-weight: 600; display: block; }
+  .stat-divider { height: 1px; background: var(--rule); }
+
+  /* ── SECTION WRAPPER ── */
+  .section {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 70px 6vw;
+    border-top: 1px solid var(--rule);
+  }
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .14em;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.7rem, 3vw, 2.4rem);
+    line-height: 1.2;
+    margin-bottom: 20px;
+  }
+  .section-intro {
+    color: var(--ink-soft);
+    max-width: 620px;
+    margin-bottom: 48px;
+    font-size: 16px;
+  }
+
+  /* ── HOW IT WORKS ── */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .step-card {
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 28px 26px 32px;
+    position: relative;
+    transition: transform .2s, border-color .2s;
+  }
+  .step-card:hover { transform: translateY(-3px); border-color: var(--green-mid); }
+  .step-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: .1em;
+    margin-bottom: 14px;
+  }
+  .step-icon {
+    font-size: 28px;
+    margin-bottom: 14px;
+    display: block;
+  }
+  .step-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+  }
+  .step-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+  .step-tag {
+    display: inline-block;
+    margin-top: 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: .06em;
+  }
+  .tag-drug   { background: var(--teal-lt);  color: var(--teal); }
+  .tag-target { background: var(--green-lt); color: var(--green); }
+  .tag-disease{ background: var(--amber-lt); color: var(--amber); }
+
+  /* ── EXAMPLE OUTPUT ── */
+  .output-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .match-card {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: box-shadow .2s, transform .2s;
+  }
+  .match-card:hover {
+    box-shadow: 0 8px 28px rgba(0,0,0,.08);
+    transform: translateY(-2px);
+  }
+  .match-card.strong { border-top: 3px solid var(--green); }
+  .match-card.moderate { border-top: 3px solid var(--teal); }
+  .match-card.weak { border-top: 3px solid var(--rule); }
+
+  .match-head {
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--paper-3);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .match-drug {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.15rem;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .match-current {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-top: 3px;
+  }
+  .score-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .score-strong   { background: var(--green-lt); color: var(--green); }
+  .score-moderate { background: var(--teal-lt);  color: var(--teal);  }
+  .score-weak     { background: var(--paper-3);  color: var(--ink-muted); }
+
+  .match-body { padding: 18px 22px 22px; }
+  .match-row { margin-bottom: 12px; }
+  .match-row-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .match-row-value { font-size: 14px; color: var(--ink); font-weight: 500; }
+  .target-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: var(--green-lt);
+    color: var(--green);
+  }
+  .match-explanation {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--paper-3);
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    font-style: italic;
+  }
+
+  /* ── DATA SECTION ── */
+  .data-cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .data-col {
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .data-col-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--rule);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .data-col-head.drug    { background: var(--teal-lt);  color: var(--teal);  }
+  .data-col-head.target  { background: var(--green-lt); color: var(--green); }
+  .data-col-head.disease { background: var(--amber-lt); color: var(--amber); }
+  .data-col-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-drug    { background: var(--teal);  }
+  .dot-target  { background: var(--green); }
+  .dot-disease { background: var(--amber); }
+  .data-col-body { padding: 14px 20px; background: white; }
+  .data-item {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--paper-3);
+    font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--ink);
+  }
+  .data-item:last-child { border-bottom: none; }
+  .data-item-sub {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-family: 'DM Mono', monospace;
+    text-align: right;
+    max-width: 120px;
+    line-height: 1.4;
+  }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow-wrap {
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    padding: 40px 32px;
+    margin-top: 40px;
+  }
+  .flow-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 10px;
+  }
+  .flow-col-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-align: center;
+    flex: 1;
+  }
+  .flow-col-label.drug    { color: var(--teal);  }
+  .flow-col-label.target  { color: var(--green); }
+  .flow-col-label.disease { color: var(--amber); }
+  .flow-arrow-label { color: var(--ink-muted); font-size: 11px; text-align: center; flex: 0 0 60px; }
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 10px;
+  }
+  .flow-node {
+    flex: 1;
+    text-align: center;
+    padding: 10px 8px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: transform .2s;
+  }
+  .flow-node:hover { transform: scale(1.04); }
+  .flow-node.drug    { background: var(--teal-lt);  color: var(--teal);  }
+  .flow-node.target  { background: var(--green-lt); color: var(--green); }
+  .flow-node.disease { background: var(--amber-lt); color: var(--amber); }
+  .flow-arrow {
+    flex: 0 0 60px;
+    text-align: center;
+    font-size: 18px;
+    color: var(--rule);
+  }
+  .flow-note {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.65;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .flow-note-icon { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--rule);
+    padding: 36px 6vw;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--ink-muted);
+    font-size: 13px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .footer-logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--green);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .hero > * { animation: fadeUp .6s ease both; }
+  .hero > *:nth-child(2) { animation-delay: .12s; }
+  .step-card { animation: fadeUp .5s ease both; }
+  .step-card:nth-child(2) { animation-delay: .08s; }
+  .step-card:nth-child(3) { animation-delay: .16s; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 780px) {
+    .hero  { grid-template-columns: 1fr; gap: 40px; padding: 50px 6vw 40px; }
+    .steps { grid-template-columns: 1fr; }
+    .data-cols { grid-template-columns: 1fr; }
+    .output-grid { grid-template-columns: 1fr; }
+    .flow-note { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <span class="nav-logo">DrugBridge</span>
+  <div class="nav-links">
+    <a href="#how">How it works</a>
+    <a href="#output">Examples</a>
+    <a href="#data">The data</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div>
+    <div class="hero-tag">Computational biology · Beginner friendly</div>
+    <h1>Finding <em>new uses</em> for existing drugs</h1>
+    <p class="hero-body">
+      DrugBridge is a tiny model of EveryCure — a real scientific project that uses
+      data to discover whether a drug approved for one disease might quietly work
+      for another. No new molecules. No decade-long trials. Just careful pattern
+      matching across biological knowledge.
+    </p>
+  </div>
+  <div class="hero-stat-box">
+    <div class="stat">
+      <div class="stat-num">7</div>
+      <div class="stat-label">
+        <strong>Drugs in the system</strong>
+        From Aspirin to Dexamethasone
+      </div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-num">12</div>
+      <div class="stat-label">
+        <strong>Biological targets tracked</strong>
+        Proteins and enzymes each drug affects
+      </div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-num">15</div>
+      <div class="stat-label">
+        <strong>Candidate matches found</strong>
+        New disease connections identified
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="section-label">The method</div>
+  <h2>How drug repurposing works</h2>
+  <p class="section-intro">
+    The system stores three kinds of facts and follows connections between them.
+    When a drug and a disease share a biological target, that overlap is flagged
+    as a candidate worth investigating.
+  </p>
+
+  <div class="steps">
+    <div class="step-card">
+      <div class="step-num">Step 01</div>
+      <span class="step-icon">💊</span>
+      <div class="step-title">Map each drug to its targets</div>
+      <p class="step-body">
+        Every drug works by sticking to proteins or enzymes in the body called
+        biological targets. Metformin, for example, docks onto a protein called
+        AMPK. We store this as a simple list.
+      </p>
+      <span class="step-tag tag-drug">drug_targets dictionary</span>
+    </div>
+    <div class="step-card">
+      <div class="step-num">Step 02</div>
+      <span class="step-icon">🔗</span>
+      <div class="step-title">Map each target to diseases</div>
+      <p class="step-body">
+        Scientists have discovered which diseases involve which biological targets.
+        AMPK is implicated in Cancer and Aging, not just Diabetes. We store those
+        links in a second dictionary.
+      </p>
+      <span class="step-tag tag-target">target_diseases dictionary</span>
+    </div>
+    <div class="step-card">
+      <div class="step-num">Step 03</div>
+      <span class="step-icon">✨</span>
+      <div class="step-title">Follow the path and score it</div>
+      <p class="step-body">
+        For every drug, the system walks the chain: drug → target → disease.
+        If the destination disease is not one the drug already treats, it is
+        flagged. The score counts how many targets make that same connection.
+      </p>
+      <span class="step-tag tag-disease">Score = shared targets</span>
+    </div>
+  </div>
+
+  <!-- VISUAL FLOW -->
+  <div class="flow-wrap">
+    <div class="flow-label-row">
+      <div class="flow-col-label drug">Drug</div>
+      <div class="flow-arrow-label">affects</div>
+      <div class="flow-col-label target">Biological target</div>
+      <div class="flow-arrow-label">linked to</div>
+      <div class="flow-col-label disease">Disease (new!)</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-node drug">Metformin</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node target">AMPK</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node disease">Cancer</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-node drug">Metformin</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node target">mTOR</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node disease">Cancer</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-node drug">Dexamethasone</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node target">IL-6</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node disease">Rheumatoid Arthritis</div>
+    </div>
+
+    <div class="flow-note">
+      <span class="flow-note-icon">💡</span>
+      <span>
+        When two different targets both point to the same disease — like AMPK and mTOR
+        both pointing to Cancer for Metformin — the match gets a higher score. Multiple
+        independent pathways converging on one disease is a much stronger signal than a
+        single connection.
+      </span>
+    </div>
+  </div>
+</section>
+
+<!-- EXAMPLE OUTPUT -->
+<section class="section" id="output">
+  <div class="section-label">Example results</div>
+  <h2>Repurposing candidates</h2>
+  <p class="section-intro">
+    These are the matches the system found automatically. Each card shows the drug,
+    what it currently treats, the new disease it might work for, which biological
+    targets create that connection, and a score showing how strong the signal is.
+  </p>
+
+  <div class="output-grid">
+
+    <!-- Aspirin / Inflammation - Score 3 -->
+    <div class="match-card strong">
+      <div class="match-head">
+        <div>
+          <div class="match-drug">Aspirin</div>
+          <div class="match-current">Currently treats: Heart Disease, Pain, Fever</div>
+        </div>
+        <span class="score-badge score-strong">Score 3 · Strong</span>
+      </div>
+      <div class="match-body">
+        <div class="match-row">
+          <div class="match-row-label">May be repurposed for</div>
+          <div class="match-row-value">Inflammation</div>
+        </div>
+        <div class="match-row">
+          <div class="match-row-label">Shared biological targets</div>
+          <div class="target-pills">
+            <span class="pill">COX-1</span>
+            <span class="pill">COX-2</span>
+            <span class="pill">NF-kB</span>
+          </div>
+        </div>
+        <div class="match-explanation">
+          Aspirin may help treat Inflammation because all three of its biological
+          targets — COX-1, COX-2, and NF-kB — are independently linked to inflammation.
+          Three pathways agreeing is a strong signal.
+        </div>
+      </div>
+    </div>
+
+    <!-- Dexamethasone / Inflammation - Score 3 -->
+    <div class="match-card strong">
+      <div class="match-head">
+        <div>
+          <div class="match-drug">Dexamethasone</div>
+          <div class="match-current">Currently treats: Allergic Reactions, Asthma</div>
+        </div>
+        <span class="score-badge score-strong">Score 3 · Strong</span>
+      </div>
+      <div class="match-body">
+        <div class="match-row">
+          <div class="match-row-label">May be repurposed for</div>
+          <div class="match-row-value">Inflammation</div>
+        </div>
+        <div class="match-row">
+          <div class="match-row-label">Shared biological targets</div>
+          <div class="target-pills">
+            <span class="pill">IL-6</span>
+            <span class="pill">NF-kB</span>
+            <span class="pill">COX-2</span>
+          </div>
+        </div>
+        <div class="match-explanation">
+          Dexamethasone may help treat Inflammation because three separate biological
+          targets — IL-6, NF-kB, and COX-2 — all connect the drug to this disease.
+        </div>
+      </div>
+    </div>
+
+    <!-- Metformin / Cancer - Score 2 -->
+    <div class="match-card moderate">
+      <div class="match-head">
+        <div>
+          <div class="match-drug">Metformin</div>
+          <div class="match-current">Currently treats: Type 2 Diabetes</div>
+        </div>
+        <span class="score-badge score-moderate">Score 2 · Moderate</span>
+      </div>
+      <div class="match-body">
+        <div class="match-row">
+          <div class="match-row-label">May be repurposed for</div>
+          <div class="match-row-value">Cancer</div>
+        </div>
+        <div class="match-row">
+          <div class="match-row-label">Shared biological targets</div>
+          <div class="target-pills">
+            <span class="pill">AMPK</span>
+            <span class="pill">mTOR</span>
+          </div>
+        </div>
+        <div class="match-explanation">
+          Metformin may help treat Cancer because both AMPK and mTOR — two targets
+          Metformin affects — are linked to cancer development. This is an active area
+          of real-world clinical research.
+        </div>
+      </div>
+    </div>
+
+    <!-- Metformin / Aging - Score 2 -->
+    <div class="match-card moderate">
+      <div class="match-head">
+        <div>
+          <div class="match-drug">Metformin</div>
+          <div class="match-current">Currently treats: Type 2 Diabetes</div>
+        </div>
+        <span class="score-badge score-moderate">Score 2 · Moderate</span>
+      </div>
+      <div class="match-body">
+        <div class="match-row">
+          <div class="match-row-label">May be repurposed for</div>
+          <div class="match-row-value">Aging</div>
+        </div>
+        <div class="match-row">
+          <div class="match-row-label">Shared biological targets</div>
+          <div class="target-pills">
+            <span class="pill">AMPK</span>
+            <span class="pill">mTOR</span>
+          </div>
+        </div>
+        <div class="match-explanation">
+          Metformin may slow aging because AMPK and mTOR are both central regulators
+          of cellular aging. The TAME trial is currently testing this in humans.
+        </div>
+      </div>
+    </div>
+
+    <!-- Doxycycline / Cancer - Score 1 -->
+    <div class="match-card weak">
+      <div class="match-head">
+        <div>
+          <div class="match-drug">Doxycycline</div>
+          <div class="match-current">Currently treats: Bacterial Infections</div>
+        </div>
+        <span class="score-badge score-weak">Score 1 · Weak</span>
+      </div>
+      <div class="match-body">
+        <div class="match-row">
+          <div class="match-row-label">May be repurposed for</div>
+          <div class="match-row-value">Cancer</div>
+        </div>
+        <div class="match-row">
+          <div class="match-row-label">Shared biological targets</div>
+          <div class="target-pills">
+            <span class="pill">MMP</span>
+          </div>
+        </div>
+        <div class="match-explanation">
+          Doxycycline may help treat Cancer because it inhibits MMP, a family of enzymes
+          that cancer cells use to spread through the body. Only one shared target, so
+          the signal is weak — but real research supports this direction.
+        </div>
+      </div>
+    </div>
+
+    <!-- Tamoxifen / Alzheimers - Score 1 -->
+    <div class="match-card weak">
+      <div class="match-head">
+        <div>
+          <div class="match-drug">Tamoxifen</div>
+          <div class="match-current">Currently treats: Breast Cancer</div>
+        </div>
+        <span class="score-badge score-weak">Score 1 · Weak</span>
+      </div>
+      <div class="match-body">
+        <div class="match-row">
+          <div class="match-row-label">May be repurposed for</div>
+          <div class="match-row-value">Alzheimer's Disease</div>
+        </div>
+        <div class="match-row">
+          <div class="match-row-label">Shared biological targets</div>
+          <div class="target-pills">
+            <span class="pill">PKC</span>
+          </div>
+        </div>
+        <div class="match-explanation">
+          Tamoxifen may help treat Alzheimer's Disease because it affects PKC, a signaling
+          protein that plays a role in the disease. One target, weak signal — worth
+          exploring but not yet proven.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- THE DATA -->
+<section class="section" id="data">
+  <div class="section-label">Under the hood</div>
+  <h2>Three dictionaries, infinite possibilities</h2>
+  <p class="section-intro">
+    The entire system runs on three Python dictionaries. Adding a new drug is
+    one line. Adding a new disease or target is one line. The matching engine
+    does the rest automatically.
+  </p>
+
+  <div class="data-cols">
+    <div class="data-col">
+      <div class="data-col-head drug">
+        <span class="data-col-dot dot-drug"></span>
+        drug_diseases
+      </div>
+      <div class="data-col-body">
+        <div class="data-item">Metformin <span class="data-item-sub">Type 2 Diabetes</span></div>
+        <div class="data-item">Aspirin <span class="data-item-sub">Heart Disease, Pain, Fever</span></div>
+        <div class="data-item">Rapamycin <span class="data-item-sub">Transplant Rejection</span></div>
+        <div class="data-item">Ibuprofen <span class="data-item-sub">Pain, Inflammation</span></div>
+        <div class="data-item">Doxycycline <span class="data-item-sub">Bacterial Infections</span></div>
+        <div class="data-item">Tamoxifen <span class="data-item-sub">Breast Cancer</span></div>
+        <div class="data-item">Dexamethasone <span class="data-item-sub">Allergic Reactions</span></div>
+      </div>
+    </div>
+    <div class="data-col">
+      <div class="data-col-head target">
+        <span class="data-col-dot dot-target"></span>
+        drug_targets
+      </div>
+      <div class="data-col-body">
+        <div class="data-item">Metformin <span class="data-item-sub">AMPK, mTOR, Complex I</span></div>
+        <div class="data-item">Aspirin <span class="data-item-sub">COX-1, COX-2, NF-kB</span></div>
+        <div class="data-item">Rapamycin <span class="data-item-sub">mTOR, FKBP12</span></div>
+        <div class="data-item">Ibuprofen <span class="data-item-sub">COX-1, COX-2</span></div>
+        <div class="data-item">Doxycycline <span class="data-item-sub">Bacterial Ribosome, MMP</span></div>
+        <div class="data-item">Tamoxifen <span class="data-item-sub">Estrogen Receptor, PKC</span></div>
+        <div class="data-item">Dexamethasone <span class="data-item-sub">IL-6, NF-kB, COX-2</span></div>
+      </div>
+    </div>
+    <div class="data-col">
+      <div class="data-col-head disease">
+        <span class="data-col-dot dot-disease"></span>
+        target_diseases
+      </div>
+      <div class="data-col-body">
+        <div class="data-item">AMPK <span class="data-item-sub">Diabetes, Cancer, Aging</span></div>
+        <div class="data-item">mTOR <span class="data-item-sub">Cancer, Aging, Diabetes</span></div>
+        <div class="data-item">COX-1 <span class="data-item-sub">Pain, Heart Disease</span></div>
+        <div class="data-item">COX-2 <span class="data-item-sub">Pain, Colorectal Cancer</span></div>
+        <div class="data-item">NF-kB <span class="data-item-sub">Inflammation, Cancer</span></div>
+        <div class="data-item">MMP <span class="data-item-sub">Cancer, Arthritis</span></div>
+        <div class="data-item">IL-6 <span class="data-item-sub">Rheumatoid Arthritis, Cancer</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-logo">DrugBridge</span>
+  <span>A beginner-friendly model of computational drug repurposing. Built with Python dictionaries.</span>
+</footer>
+
+</body>
+</html>
